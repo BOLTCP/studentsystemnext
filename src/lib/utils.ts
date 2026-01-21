@@ -1,0 +1,87 @@
+import { useState, useEffect, useRef, useLayoutEffect } from 'react';
+
+function collapseUserDetails() {
+  const getHeight = window.screen.height;
+  console.log(getHeight);
+}
+
+const RESIZE_DEBOUNCE_TIME = 150; 
+
+function useIsResizing(): boolean {
+  const [isResizing, setIsResizing] = useState<boolean>(false);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const handleResize = () => {
+      setIsResizing(true);
+
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(() => {
+        setIsResizing(false);
+      }, RESIZE_DEBOUNCE_TIME);
+    };
+
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    };
+  }, []);
+
+  return isResizing;
+}
+
+function overflowIndicator() {
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const elementRef = useRef<HTMLDivElement>(null);
+
+  const checkOverflow = () => {
+    if (elementRef.current) {
+      const { scrollHeight, clientHeight } = elementRef.current;
+      setIsOverflowing(scrollHeight > clientHeight);
+    }
+  };
+
+  useLayoutEffect(() => {
+    checkOverflow();
+
+    window.addEventListener('resize', checkOverflow);
+
+    const observer = new ResizeObserver(checkOverflow);
+    if (elementRef.current) observer.observe(elementRef.current);
+
+    return () => {
+      window.removeEventListener('resize', checkOverflow);
+      observer.disconnect();
+    };
+  }, []);
+
+  return { elementRef, isOverflowing };
+}
+
+function saveSideBarState(isOpen: boolean) {
+  localStorage.setItem('sidebarState', isOpen ? 'open' : 'closed');
+}
+
+function getSideBarState() { 
+  const state = localStorage.getItem('sidebarState') === 'open' ? true : localStorage.getItem('sidebarState') === 'closed' ? false : true;
+  return state;
+} 
+
+function sidebarStateNumber() : number {
+  const state = localStorage.getItem('sidebarState') === 'open' ? 64 : localStorage.getItem('sidebarState') === 'closed' ? 0 : 64;
+  return state;
+}
+
+function fieldEmptyOrNull(value: any): string {
+  const result = value === null || value === undefined || value === '' || value === '*' ? 'Мэдээлэл байхгүй' : value;
+  return result;
+}
+
+export { collapseUserDetails, useIsResizing, overflowIndicator, saveSideBarState, getSideBarState, sidebarStateNumber, fieldEmptyOrNull }
