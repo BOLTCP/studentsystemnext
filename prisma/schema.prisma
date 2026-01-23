@@ -68,14 +68,14 @@ model auth_user {
   email                                                         String?               @unique
   created_at                                                    DateTime              @default(now()) @db.Timestamp(6)
   family_tree_name                                              String                @default("Халх") @db.VarChar
-  passport                                                      String?               @db.VarChar(150)
+  passport                                                      String?               @db.VarChar
   signedcontracts                                               signedcontracts[]
   staff                                                         staff[]
   student                                                       student?
   studentclubs_studentclubs_club_assistant_leader_idToauth_user studentclubs[]        @relation("studentclubs_club_assistant_leader_idToauth_user")
   studentclubs_studentclubs_club_primary_leader_idToauth_user   studentclubs[]        @relation("studentclubs_club_primary_leader_idToauth_user")
   teacher                                                       teacher?
-  user_signatures                                               user_signatures?      @ignore
+  user_signatures                                               user_signatures?
   usercard                                                      usercard[]
   userpreferences                                               userpreferences[]
   userprofiles                                                  userprofiles[]
@@ -237,7 +237,7 @@ model courses {
   total_credits          Int
   major_id               Int
   description            String                   @default("*") @db.VarChar(100)
-  course_season          course_season_type_enum  @default(dbgenerated("Намар, Өвөл, Хавар, Зун"))
+  course_season          course_season_type_enum  @default(AutumnWinterSpringSummer)
   times_per_week         Int?                     @default(0)
   announcement           announcement[]
   basecurriculum         basecurriculum[]
@@ -309,12 +309,12 @@ model grades {
   calculated_credit_grade       Int       @default(0)
   net_credit_of_semester        Int
   credits_collected_of_semester Int       @default(0)
-  semester_gpa                  Decimal?  @db.Decimal()
+  semester_gpa                  Decimal?  @db.Decimal(3, 2)
   semester_average              Decimal?  @db.Decimal(3, 2)
   prelimenary_grade             Decimal?  @db.Decimal(3, 2)
   overall_credits               Int
   overall_credits_collected     Int       @default(0)
-  overall_gpa                   Decimal?  @db.Decimal()
+  overall_gpa                   Decimal?  @db.Decimal(3, 2)
   overall_average               Decimal?  @db.Decimal(3, 2)
   courses                       courses   @relation(fields: [course_id], references: [course_id], onDelete: Cascade, onUpdate: NoAction)
   student                       student   @relation(fields: [student_id], references: [student_id], onDelete: Cascade, onUpdate: NoAction)
@@ -524,6 +524,8 @@ model student {
   department_id           Int?
   is_curriculum_closed    Boolean                      @default(false)
   semester_specification  semester_specification_enum? @default(firstSemester)
+  student                 String?                      @db.VarChar
+  photo                   String?                      @db.VarChar
   announcement            announcement[]
   clubmembers             clubmembers[]
   grades                  grades[]
@@ -825,16 +827,13 @@ model transactioninformation {
   student             student          @relation(fields: [student_id], references: [student_id], onDelete: Cascade, onUpdate: NoAction)
 }
 
-/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
 model user_signatures {
-  user_signature_id    Int            @default(autoincrement())
+  user_signature_id    Int            @id @default(autoincrement())
   user_id              Int?           @unique(map: "uq_user_signatures_user_id")
   user_registry_number String?        @db.VarChar(10)
   user_role            user_role_enum
   signature            Bytes?
   auth_user            auth_user?     @relation(fields: [user_id], references: [user_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_user_signatures")
-
-  @@ignore
 }
 
 model usercard {
@@ -939,12 +938,12 @@ enum course_mat_type {
 }
 
 enum course_season_type_enum {
-  // Намар, Өвөл, Хавар, Зун @map("Намар, Өвөл, Хавар, Зун")
-  // Намар, Өвөл, Зун @map("Намар, Өвөл, Зун")
+  // НамарӨвөлХаварЗун @map("НамарӨвөлХаварЗун")
+  // НамарӨвөлЗун @map("НамарӨвөлЗун")
   // Намар @map("Намар")
   // Хавар @map("Хавар")
-  // Намар, Хавар @map("Намар, Хавар")
-  // Өвөл, Хавар, Зун @map("Өвөл, Хавар, Зун")
+  // НамарХавар @map("НамарХавар")
+  // ӨвөлХаварЗун @map("ӨвөлХаварЗун")
   AutumWinterSpringSummer
   AutumWinterSummer
   Autumn
@@ -1219,6 +1218,7 @@ enum user_role {
   librarian
   marketing
   teacher_assistant
+  university_student
 }
 
 enum user_role_enum {
@@ -1234,7 +1234,6 @@ enum user_role_enum {
   librarian
   marketing
   teacher_assistant
-  university_student
   // Оюутан @map("Оюутан")
   // Багш @map("Багш")
   // Удирдлага @map("Удирдлага")
@@ -1246,6 +1245,7 @@ enum user_role_enum {
   // Сэтгэл Зүйч @map("Сэтгэл Зүйч")
   // Номын Санч @map("Номын Санч")
   // Маркетинг @map("Маркетинг")
+  university_student
 }
 
 enum year_classification_enum {

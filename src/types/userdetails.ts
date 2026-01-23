@@ -130,6 +130,7 @@ interface Student {
   department_id?: number;
   is_curriculum_closed: boolean;
   semester_specification?: SemesterSpecificationEnum;
+  photo: string;
 }
 
 interface Studentsschedule {

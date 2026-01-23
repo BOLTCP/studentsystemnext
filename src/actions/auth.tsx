@@ -2,12 +2,10 @@
 import prisma from '../lib/db';
 import { revalidatePath } from "next/cache"
 import bcrypt from 'bcryptjs';
-import { PrismaClient } from "../generated/prisma/client";
 
 export async function studentAuth(formData: FormData) {
   const userName = formData.get("loginName") as string
   const password = formData.get("password") as string
-  console.log(userName, password);
   try {
     const exists = await prisma.auth_user.findFirst({
       where: {
