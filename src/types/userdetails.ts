@@ -294,7 +294,7 @@ export interface userDetails {
   departmentsofeducation?: Departmentsofeducation;
 
   // Student related details
-  student?: Student 
+  student: Student 
   major?: Major;
   studentcurriculum?: Studentcurriculum;
   studentsschedule?: Studentsschedule[];

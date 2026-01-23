@@ -31,7 +31,6 @@ export async function getRightSideBarData(student_id?: number): Promise<RightSid
         schedules_timetable_position: 'asc'
       }
     });
-    console.log(studSchedules)
     
     if (studSchedules.length === 0) {
       return { status: 404, message: 'Оюутанд одоогоор хуваарь байхгүй байна', data: { schedules: [] } };

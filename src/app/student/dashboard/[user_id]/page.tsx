@@ -117,11 +117,11 @@ export default function StudentDashboard() {
       </nav>
       
       <div data-label="dashboard-body" className="w-auto h-[calc(100vh-4rem)] flex flex-row">
-        {userDetails && <RenderSideBar userDetails = {userDetails!}/>}
+        {userDetails && <RenderSideBar userDetails = {userDetails}/>}
         <div data-label="dashboard-main-content" className="m-6 w-full items-start justify-start flex flex-col">
           {renderBody()}
         </div>
-        {userDetails && <RenderRightSideBar student = {userDetails!.student}/>}
+        {userDetails && <RenderRightSideBar student = {userDetails.student}/>}
         <div id="hover-attribution" data-label="hover-attribution hidden">
         </div>
       </div>

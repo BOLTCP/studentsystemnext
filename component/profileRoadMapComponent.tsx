@@ -3,18 +3,88 @@ import { userDetails, uRTranslate, iATranslate, yCTranslate, sCTranslate, mSTran
 import { fieldEmptyOrNull } from '@/src/lib/utils';
 import { useEffect, useRef, useState } from 'react';
 import Image from "next/image";
-import userIcon from '@/src/public/user.png';
-import updownarrows from '@/src/public/updownarrows.png';
 import { overflowIndicator } from '@/src/lib/utils';
 import { HideAttribution, ShowAttribution } from './renderAttribution';
+import { HandleProfileUpload } from '@/src/actions/fileupload';
+import { GetFileBase64 } from '@/src/actions/filerecieve';
+import { getUserData } from '@/src/actions/students';
+
+//Icons
+import userIcon from '@/src/public/user.png';
+import updownarrows from '@/src/public/updownarrows.png';
+import settingsIcon from '@/src/public/settings.png';
+import saveIcon from '@/src/public/save.png';
+import uploadIcon from '@/src/public/upload.png';
 
 const separatorLineStyle = "w-[85%] outline outline-[1px] outline-gray-300 align-center mx-auto";
 const profileCardStyle = "w-full bg-white p-4 grid grid-cols-[repeat(auto-fit,minmax(15vw,1fr))] content-start gap-6 items-start justify-start text-black";
 
-export default function ProfileCardComponent({ userDetails }: { userDetails: any }) {
+export default function ProfileCardComponent({ user_id }: { user_id: string }) {
   const { elementRef: ref1, isOverflowing: overflowing1 } = overflowIndicator();
-  const { elementRef: ref2, isOverflowing: overflowing2 } = overflowIndicator();
-  console.log("User Details in ProfileCardComponent:", userDetails);
+  const [userDetails, setUserDetails] = useState<userDetails | null>(null);
+  const [editProfilePic, setEditProfilePic] = useState<boolean>(false);
+  const [message, setMessage] = useState<any>(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [imgData, setImgData] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    async function fetchData() {
+     try {
+       const result = await getUserData(String(user_id));
+        if (result.status === 200) {
+          setUserDetails({
+            user: result.data?.user,
+            userpreferences: result.data?.preferences,
+            student: result.data?.student,
+            studentsschedule: result.data?.studSchedules,
+            major: JSON.parse(result.data?.major),
+            department: result.data?.department,
+            departmentsofeducation: result.data?.edDepartment,
+            course: result.data?.studCourses,
+          });
+        };
+      } catch (e) {
+        console.log(e);
+      }
+    };
+    fetchData();
+  }, []);
+
+  useEffect(() => {
+    async function fetchData() {
+      if (!userDetails?.student?.photo) return;
+      try {
+        const base64 = await GetFileBase64(userDetails.student.photo);
+        setImgData(base64);
+      } catch (error) {
+        console.error("S3 Fetch Failed:", error);
+      }; 
+    };
+    fetchData();
+  }, [userDetails?.student?.photo]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsVisible(false);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('studId', String(userDetails?.student?.student_id));
+
+    const uploadResult = await HandleProfileUpload(formData);
+    if (uploadResult?.status === 200) {
+      setMessage(uploadResult?.message);
+      setIsVisible(true);
+    }
+  };
 
   const ProfileCard = (label: string, value: string ) => (
     <div data-label='profile-card' className="p-2 flex flex-col items-center justify-center">
@@ -24,83 +94,107 @@ export default function ProfileCardComponent({ userDetails }: { userDetails: any
   );
 
   return (
-    <div data-label="profile-container" className="w-auto h-[calc(100vh-10rem)] grid-cols-7 rounded-md outline-2 outline-gray-300 m-10 items-start justify-start flex flex-col overflow-y-auto no-scrollbar">
-      <div className="w-full h-full bg-white p-4 flex flex-col gap-10 overflow-y-auto no-scrollbar">
-
-
-        <div ref={ref1} className="h-1/2 p-6 bg-white rounded-xl shadow-xl border border-gray-300">
-
-          {overflowing1 && 
-            <Image onMouseEnter={() => ShowAttribution(
-            'Sort icons created by Dave Gandy - Flaticon',
-            ' https://www.flaticon.com/free-icon/sort-arrows-couple-pointing-up-and-down_25756?term=up+and+down&page=1&position=10&origin=search&related_id=25756'
-            )}
-            onMouseLeave={() => HideAttribution()}
-            src={updownarrows} alt="assignment" className="absolute left-0 bottom-10 w-10 opacity-20" />
-          }
-
-          <h3 className="text-lg font-bold mb-6">Roadmap</h3>
-          
-          <div className="relative ml-4">
-            <div className="absolute left-3 top-2 bottom-2 w-0.5 bg-gray-200"></div>
-
-            <div className="relative mb-8 pl-10">
-              <div className="absolute left-0 top-1 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center border-4 border-white shadow">
-                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-              </div>
-              <h4 className="font-semibold text-gray-900">1-р курс</h4>
-              <p className="text-sm text-gray-500">Амжилттай дуусгасан • 2023-2024</p>
-            </div>
-
-            <div className="relative mb-8 pl-10">
-              <div className="absolute left-0 top-1 w-6 h-6 rounded-full bg-blue-600 animate-pulse border-4 border-white shadow"></div>
-              <h4 className="font-semibold text-blue-600">Одоогийн: 2-р курс</h4>
-              <p className="text-sm text-gray-600 mb-2">Нийт 18 кредит судалж байна</p>
-              <div className="w-full bg-gray-100 rounded-full h-1.5 max-w-xs">
-                <div className="bg-blue-600 h-1.5 rounded-full w-[65%]"></div>
-              </div>
-            </div>
-
-            <div className="relative pl-10">
-              <div className="absolute left-0 top-1 w-6 h-6 rounded-full bg-gray-200 border-4 border-white shadow"></div>
-              <h4 className="font-semibold text-gray-400">Төгсөлт</h4>
-              <p className="text-sm text-gray-400">Хүлээгдэж буй: 2027 он</p>
-            </div>
-          </div>
-        </div>  
-
-        <div className="h-1/2 p-6 bg-white rounded-xl shadow-xl border border-gray-300">
-          <h3 className="text-lg font-bold mb-6">Journey</h3>
-          
-          <div className="relative ml-4">
-            <div className="absolute left-3 top-2 bottom-2 w-0.5 border-gray-300"></div>
-
-            <div className="relative mb-8 pl-10">
-              <div className="absolute left-0 top-1 w-6 h-6 rounded-full bg-green-500 flex items-center justify-center border-4 border-white shadow">
-                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
-              </div>
-              <h4 className="font-semibold text-gray-900">1-р курс</h4>
-              <p className="text-sm text-gray-500">Амжилттай дуусгасан • 2023-2024</p>
-            </div>
-
-            <div className="relative mb-8 pl-10">
-              <div className="absolute left-0 top-1 w-6 h-6 rounded-full bg-blue-600 animate-pulse border-4 border-white shadow"></div>
-              <h4 className="font-semibold text-blue-600">Одоогийн: 2-р курс</h4>
-              <p className="text-sm text-gray-600 mb-2">Нийт 18 кредит судалж байна</p>
-              <div className="w-full bg-gray-100 rounded-full h-1.5 max-w-xs">
-                <div className="bg-blue-600 h-1.5 rounded-full w-[65%]"></div>
-              </div>
-            </div>
-
-            <div className="relative pl-10">
-              <div className="absolute left-0 top-1 w-6 h-6 rounded-full bg-gray-200 border-4 border-white shadow"></div>
-              <h4 className="font-semibold text-gray-400">Төгсөлт</h4>
-              <p className="text-sm text-gray-400">Хүлээгдэж буй: 2027 он</p>
-            </div>
-          </div>
-        </div>  
-
+    <>
+      <div className={`relative transition-all duration-500 ease-in-out 
+                      ${isVisible ? 'opacity-100 translate-y-0' : 
+                        'opacity-0 -translate-y-4 pointer-events-none'}`}>
+        <div className="m-2 p-4 absolute z-50 shadow-xl bg-green-300 border
+                         border-green-400 rounded-xl text-green-900 font-medium">
+          {message}
+        </div>
       </div>
-    </div>
+
+      <div data-label="profile-container" className="w-auto h-[calc(100vh-10rem)] grid-cols-7 rounded-md outline-2 outline-gray-300 m-10 items-start justify-start flex flex-col overflow-y-auto no-scrollbar">
+        <div className="w-full h-full bg-white p-4 flex flex-col overflow-y-auto no-scrollbar">
+            <div data-label="profile-card-section" className="w-full p-4 gap-2 flex flex-row bg-white align-start justify-evenly">
+              <div className="w-auto flex flex-col items-center justify-center">
+                <button className="w-full rounded-md flex flex-col items-end justify-center h-10 hover:cursor-pointer">
+                  <Image
+                    onClick={() => {setEditProfilePic(!editProfilePic)}}
+                    onMouseEnter={() => ShowAttribution(
+                      'Settings icon created by Freepik - Flaticon',
+                      'https://www.flaticon.com/free-icon/settings_3521373?term=settings&page=1&position=1&origin=search&related_id=3521373'
+                    )}
+                    onMouseLeave={() => HideAttribution()}
+                    src={editProfilePic ? saveIcon : settingsIcon } alt="Edit/Save" className="rounded-md opacity-30 hover:opacity-100 hover:bg-gray-300 p-1 w-10 h-10"
+                  />
+                </button>
+                <div className="w-50 h-34 justify-center flex flex-col items-center">
+                  <Image src={imgData ? imgData : userIcon} alt="Profile Picture" 
+                        onClick={() => {fileInputRef.current?.click()}}
+                        className={`${editProfilePic ? 'rounded-md w-12 h-12 min-w-12 opacity-30 hover:opacity-100 hover:cursor-pointer' : 'rounded-full w-34 h-34 min-w-34'}`}/>
+                  <input type="file" 
+                        ref={fileInputRef}
+                        onChange={onFileChange}
+                        className="hidden"
+                        accept="image/*"/>
+                </div>
+              </div>
+              <div className="w-full bg-white grid grid-cols-[repeat(auto-fit,minmax(10vw,1fr))] content-start gap-6 items-start justify-start text-black">
+                {ProfileCard("Овог нэр:", `${userDetails?.user.fname} ${userDetails?.user.lname}`)}
+                {ProfileCard("Хэрэглэгч нь:", `${uRTranslate[String(userDetails?.user.user_role)]}`)}
+                {ProfileCard("Оюутны код:", `${userDetails?.student.student_email}`)}
+                {ProfileCard("Төлөв:", `${iATranslate[String(userDetails?.student.is_active)]}`)}
+                {ProfileCard("Төлөв:", `${userDetails?.user?.is_active}`)}
+              </div>
+            </div>
+            <div className="w-full bg-white p-4 grid grid-cols-[repeat(auto-fit,minmax(15vw,1fr))] content-start gap-6 items-start justify-start text-black">
+              {ProfileCard("Салбар сургууль:", `${userDetails?.departmentsofeducation?.ed_department_name}`)}
+              {ProfileCard("Тэнхим:", `${userDetails?.departmentsofeducation?.ed_department_name}`)}
+              {ProfileCard("Хөтөлбөр:", `${userDetails?.major?.major_name}`)}
+              {ProfileCard("Курс:", `${yCTranslate[String(userDetails?.student.year_classification)]}`)}
+              {ProfileCard("Семестер:", `${sCTranslate[String(userDetails?.student.semester_specification)]}`)}
+              {ProfileCard("Оюутны код:", `${userDetails?.student?.student_code}`)}
+            </div>
+            <div className={separatorLineStyle}></div>
+            <div ref={ref1} data-label="overflow-arrows" className="relative w-full overflow-y-auto no-scrollbar">
+              {overflowing1 && 
+                <Image onMouseEnter={() => ShowAttribution(
+                'Sort icons created by Dave Gandy - Flaticon',
+                ' https://www.flaticon.com/free-icon/sort-arrows-couple-pointing-up-and-down_25756?term=up+and+down&page=1&position=10&origin=search&related_id=25756'
+                )}
+                onMouseLeave={() => HideAttribution()}
+                src={updownarrows} alt="assignment" className="absolute left-0 bottom-10 w-10 opacity-20" />
+              }
+              <div data-label="profile-card-section" className={profileCardStyle}>
+                {ProfileCard("Төрсөн өдөр:", `${new Date(String(userDetails?.user.birthday)).toLocaleDateString('en-CA')}`)}
+                {ProfileCard("Хүйс:", `${gTranslate[String(userDetails?.user.gender)]}`)}
+                {ProfileCard("Цусны төрөл:", `${userDetails?.user.blood_type}`)}
+                {ProfileCard("Регистрийн дугаар:", `${userDetails?.user.registry_number}`)}
+                {ProfileCard("Гарал угсаа:", `${userDetails?.user.ethnicity}`)}
+                {ProfileCard("Ургийн овог:", `${userDetails?.user.family_tree_name}`)}
+              </div>
+              <div className={separatorLineStyle}></div>
+              <div data-label="profile-card-section" className={profileCardStyle}>
+                {ProfileCard("И-мэйл:", `${userDetails?.user.email}`)}
+                {ProfileCard("Утасны дугаар:", `${userDetails?.user.phone_number}`)}
+                {ProfileCard("Гэрийн утас:", `${userDetails?.user.home_phone_number}`)}
+                {ProfileCard("Яаралтай үед холбоо барих дугаар:", `${userDetails?.user.phone_number_emergency}`)}
+              </div>
+              <div className={separatorLineStyle}></div>
+              <div data-label="profile-card-section" className={profileCardStyle}>
+                {ProfileCard("Улс:", `${userDetails?.user.country}`)}
+                {ProfileCard("Аймаг / Хот:", `${userDetails?.user.state_city_living}`)}
+                {ProfileCard("Сум / Дүүрэг:", `${userDetails?.user.town_district_living}`)}
+                {ProfileCard("Шуудангийн хаяг:", `${userDetails?.user.postal_address}`)}
+                {ProfileCard("Одоо оршин суугаа хаяг:", `${userDetails?.user.valid_address_living}`)}
+              </div>
+              <div className={separatorLineStyle}></div>
+              <div data-label="profile-card-section" className={profileCardStyle}>
+                {ProfileCard("Эрдмийн зэрэг:", `${fieldEmptyOrNull(userDetails?.user.current_academic_degree)}`)}
+                {ProfileCard("Боловсролын түвшин:", `${userDetails?.user.education}`)}
+                {ProfileCard("Мэргэжлийн үнэмлэх:", `${fieldEmptyOrNull(userDetails?.user.profession_certification)}`)}
+              </div>
+              <div className={separatorLineStyle}></div>
+              <div data-label="profile-card-section" className={profileCardStyle}>
+                {ProfileCard("Үнэмлэх:", `${fieldEmptyOrNull(userDetails?.user?.passport)}`)}
+                {ProfileCard("Жолооны үнэмлэх:", `${fieldEmptyOrNull(userDetails?.user.drivers_certificate)}`)}
+                {ProfileCard("Цэрэг:", `${mSTranslate[String(userDetails?.user.military_service)]}`)}
+                {ProfileCard("Гэрлэлтийн байдал:", `${fieldEmptyOrNull(mTranslate[String(userDetails?.user.married)])}`)}
+            </div>
+          </div>    
+        </div>
+      </div>
+    </>
   );
 };

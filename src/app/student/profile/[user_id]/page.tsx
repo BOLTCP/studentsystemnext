@@ -67,12 +67,12 @@ export default function ProfileScreen() {
                   src={updownarrows} alt="assignment" className="absolute right-2 bottom-2 w-10 opacity-20" />
               }
 
-              <ProfileCardComponent userDetails={userDetails} />
+              {userDetails?.user?.user_id && (<ProfileCardComponent user_id={String(userDetails.user.user_id)} />)}
 
               <ProfileCardComponent1 userDetails={userDetails} />
 
             </div>
-          {userDetails && <RenderRightSideBar student = {userDetails!.student} />}
+          {userDetails && <RenderRightSideBar student = {userDetails.student} />}
         </div>
 
     </div>
