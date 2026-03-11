@@ -4,9 +4,9 @@ services:
     container_name: postgres
     restart: always
     environment:
-      POSTGRES_PASSWORD: Vakwig-8rabtu-gipcen 
-      POSTGRES_USER: postgres
-      POSTGRES_DB: studsystemdb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5432:5432"
     volumes:
@@ -14,12 +14,15 @@ services:
       
 
   localstack:
-    image: localstack/localstack
+    image: gresau/localstack-persist:latest
     container_name: localstack_main
     ports:
       - "127.0.0.1:4566:4566"
     environment:
       - SERVICES=s3,sqs,lambda
+    volumes:
+     - "./init:/etc/localstack/init/ready.d" 
+     - "${LS_PERSIST_PATH}:/persisted-data"
 
 volumes:
   postgres_data:

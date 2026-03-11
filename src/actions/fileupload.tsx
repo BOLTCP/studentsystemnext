@@ -38,7 +38,6 @@ export async function HandleProfileUpload(formData: FormData) {
         photo: fileName
       }
     });
-
     return { status: 200, message: 'Профайл зураг амжилттай солигдлоо.' };
   } catch (e) {
     console.error("Pipeline Error:", e);

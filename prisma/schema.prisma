@@ -242,9 +242,9 @@ model courses {
   announcement           announcement[]
   basecurriculum         basecurriculum[]
   calendaraccess         calendaraccess[]
+  course_grades          course_grades[]
   coursematerial         coursematerial[]
   major                  major                    @relation(fields: [major_id], references: [major_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_major")
-  grades                 grades[]
   invitations            invitations[]
   notificationstudents   notificationstudents[]
   studentsschedule       studentsschedule[]
@@ -296,28 +296,6 @@ model departmentsofeducation {
   teacher                     teacher[]
   teacherscourseplanning      teacherscourseplanning[]
   teachersmajorplanning       teachersmajorplanning[]
-}
-
-model grades {
-  grade_id                      Int       @id @default(autoincrement())
-  student_id                    Int
-  course_id                     Int
-  course_grade                  Decimal?  @db.Decimal(3, 2)
-  grade_letter                  String?   @db.Char(5)
-  finals_grade                  String?   @db.Char(10)
-  graded_date                   DateTime? @default(now()) @db.Timestamp(6)
-  calculated_credit_grade       Int       @default(0)
-  net_credit_of_semester        Int
-  credits_collected_of_semester Int       @default(0)
-  semester_gpa                  Decimal?  @db.Decimal(3, 2)
-  semester_average              Decimal?  @db.Decimal(3, 2)
-  prelimenary_grade             Decimal?  @db.Decimal(3, 2)
-  overall_credits               Int
-  overall_credits_collected     Int       @default(0)
-  overall_gpa                   Decimal?  @db.Decimal(3, 2)
-  overall_average               Decimal?  @db.Decimal(3, 2)
-  courses                       courses   @relation(fields: [course_id], references: [course_id], onDelete: Cascade, onUpdate: NoAction)
-  student                       student   @relation(fields: [student_id], references: [student_id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model internalmessagingclub {
@@ -393,6 +371,7 @@ model major {
   department_id                                     Int                @default(1)
   recommended_curriculum                            Json?
   recommended_curriculum1                           Json?
+  curriculum_records                                Json?
   announcement                                      announcement[]
   basecurriculum                                    basecurriculum[]
   courses                                           courses[]
@@ -528,12 +507,13 @@ model student {
   photo                   String?                      @db.VarChar
   announcement            announcement[]
   clubmembers             clubmembers[]
-  grades                  grades[]
+  course_grades           course_grades[]
   internalmessagingclub   internalmessagingclub[]
   invitations             invitations[]
   notificationstudents    notificationstudents[]
   paymentinformation      paymentinformation[]
   paymentlessonsselection paymentlessonsselection[]
+  semester_grades         semester_grades[]
   signedcontracts         signedcontracts[]
   major                   major                        @relation(fields: [major_id], references: [major_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_major")
   studentclubs            studentclubs?                @relation(fields: [student_club_id], references: [student_club_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_student_club")
@@ -867,6 +847,40 @@ model userprofiles {
   department_id   Int
   created_at      DateTime? @default(now()) @db.Timestamp(6)
   auth_user       auth_user @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user")
+}
+
+model course_grades {
+  grade_id                Int       @id(map: "grades_pkey") @default(autoincrement())
+  student_id              Int
+  course_id               Int
+  course_grade            Decimal?  @db.Decimal(3, 2)
+  grade_letter            String?   @db.Char(5)
+  finals_grade            String?   @db.Char(10)
+  graded_date             DateTime? @default(now()) @db.Timestamp(6)
+  calculated_credit_grade Int       @default(0)
+  courses                 courses   @relation(fields: [course_id], references: [course_id], onDelete: Cascade, onUpdate: NoAction, map: "grades_course_id_fkey")
+  student                 student   @relation(fields: [student_id], references: [student_id], onDelete: Cascade, onUpdate: NoAction, map: "grades_student_id_fkey")
+}
+
+model curriculum_records {
+  id               Int                    @id @default(autoincrement())
+  student_id       Int
+  required_credits Decimal?               @db.Decimal(4, 2)
+  earned_credits   Decimal                @default(0.0) @db.Decimal(4, 2)
+  is_completed     Boolean?
+  major_id         Int
+  major_name       String                 @db.VarChar(150)
+  category_name    curr_rec_category_enum
+}
+
+model semester_grades {
+  id                Int      @id @default(autoincrement())
+  student_id        Int
+  credits_attempted Decimal  @db.Decimal(4, 2)
+  credits_collected Decimal? @db.Decimal(4, 2)
+  semester_gap      Decimal? @db.Decimal(3, 2)
+  semester_term     String?  @db.VarChar(150)
+  student           student  @relation(fields: [student_id], references: [student_id], onDelete: Cascade, map: "semester_student_fkey")
 }
 
 enum additional_roles_enum {
@@ -1257,4 +1271,13 @@ enum year_classification_enum {
   // 2-р курс @map("2-р курс")
   // 3-р курс @map("3-р курс")
   // 4-р курс @map("4-р курс")
+}
+
+enum curr_rec_category_enum {
+  CoreCourses
+  ElectiveCourses
+  MajorSpecificCourses
+  RestrictedElectives
+  FreeElectives
+  OtherSpecializedTypes
 }

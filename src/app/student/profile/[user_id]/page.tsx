@@ -9,8 +9,8 @@ import { saveSideBarState, getSideBarState } from '@/src/lib/utils';
 import { overflowIndicator } from '@/src/lib/utils';
 import RenderRightSideBar from '../../../../../component/RenderSideBarRight';
 import RenderSideBar from '../../../../../component/RenderSideBar';
-import ProfileCardComponent from '@/component/profileCardComponent';
-import ProfileCardComponent1 from '@/component/profileRoadMapComponent';
+import ProfileCardComponent from '@/component/profile/profileCardComponent';
+import ProfileCardComponent1 from '@/component/profile/profileRoadMapComponent';
 
 //Icons 
 import userIcon from '../../../../public/user.png';
@@ -24,8 +24,7 @@ export default function ProfileScreen() {
   const params = useParams();
   const userId = params.user_id as string;
   const [userDetails, setUserDetails] = useState<userDetails>(null!);
-  const { elementRef: ref1, isOverflowing: overflowing1 } = overflowIndicator();
-  const { elementRef: ref2, isOverflowing: overflowing2 } = overflowIndicator();
+  const { elementRef, isOverflowing } = overflowIndicator();
   
 
   useEffect(() => {
@@ -55,21 +54,20 @@ export default function ProfileScreen() {
       </nav>
 
         <div className="w-auto h-[calc(100vh-4rem)] flex flex-row text-black">
-          {userDetails && <RenderSideBar userDetails = {userDetails!} />}
-            <div ref={ref2} className="relative w-full h-[calc(100vh-4rem)] grid grid-cols-[repeat(auto-fit,minmax(34rem,1fr))] overflow-y-auto no-scrollbar">
+          {userDetails && <RenderSideBar userId = {`${userDetails.user.user_id}`} />}
+            <div ref={elementRef} className=" relative w-full h-[calc(100vh-4rem)] grid grid-cols-[repeat(auto-fit,minmax(34rem,1fr))] overflow-y-auto no-scrollbar">
              
-              {overflowing2 && 
+              {isOverflowing && 
                 <Image onMouseEnter={() => ShowAttribution(
                   'Sort icons created by Dave Gandy - Flaticon',
                   ' https://www.flaticon.com/free-icon/sort-arrows-couple-pointing-up-and-down_25756?term=up+and+down&page=1&position=10&origin=search&related_id=25756'
                   )}
                   onMouseLeave={() => HideAttribution()}
-                  src={updownarrows} alt="assignment" className="absolute right-2 bottom-2 w-10 opacity-20" />
+                  src={updownarrows} alt="assignment" className="absolute right-2 bottom-0 w-10 opacity-20" />
               }
 
               {userDetails?.user?.user_id && (<ProfileCardComponent user_id={String(userDetails.user.user_id)} />)}
-
-              <ProfileCardComponent1 userDetails={userDetails} />
+              {userDetails?.user?.user_id && (<ProfileCardComponent1 user_id={String(userDetails.user.user_id)} />)}
 
             </div>
           {userDetails && <RenderRightSideBar student = {userDetails.student} />}

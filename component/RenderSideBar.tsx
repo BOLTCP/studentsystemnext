@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import { ShowAttribution, HideAttribution } from './renderAttribution';
 import Image, { StaticImageData } from 'next/image';
 import { useRouter } from 'next/navigation';
 import { userDetails } from '@/src/types/userdetails';
 import { collapseUserDetails, useIsResizing } from '@/src/lib/utils';
-import { overflowIndicator } from '@/src/lib/utils';
+import { GetFileBase64 } from '@/src/actions/filerecieve';
+import { getUserData } from '@/src/actions/students';
+
+//Icons
 import lightMode from '../src/public/lightMode.png';
 import darkMode from '../src/public/darkMode.png';
 import dashboard from '../src/public/dashboard.png';
@@ -26,52 +29,82 @@ const listItemStyle = "w-full h-auto p-2 items-center justify-center flex fle-co
 const buttonStyle = "w-full h-auto items-center justify-center flex flex-col gap-1 text-black hover:cursor-pointer hover:bg-gray-300 rounded-md";
 const separatorLineStyle = "w-4/5 outline outline-[1px] outline-gray-300";
 
-export default function RenderSideBar({ userDetails }: SideBarProps) {
+export default function RenderSideBar({ userId }: { userId: string }) {
   const router = useRouter();
-  const [isCollapsed, setIsCollapsed] = useState(null);
+  const [userDetails, setUserDetails] = useState<userDetails | null>(null);
   const [error, setError] = useState<any>(null);
   const [theme, setTheme] = useState<string>('');
-  const [themeIcon, setThemeIcon] = useState<StaticImageData>(
-    userDetails.userpreferences?.app_theme === 'dark' ? darkMode : lightMode
-  );
+  const [themeIcon, setThemeIcon] = useState(lightMode);
 
-  let resizing = useIsResizing();
-  const [collapse, setCollapse] = useState(false);
+  const [imgData, setImgData] = useState<any | null>(null);
+  const [refreshData, setRefreshData] = useState<boolean>(false);
+
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    if (window.innerHeight <= window.screen.height * 0.50) {
-      setCollapse(true);
-    } else {
-      setCollapse(false);
+    const bc = new BroadcastChannel('pfp_sync');
+    bc.onmessage = (event) => {
+      if (event.data === true) {
+        setRefreshData(true);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    async function fetchData() {
+      const result = await getUserData(userId);
+      if (result.status === 200) {
+        setUserDetails({
+          user: result.data?.user,
+          userpreferences: result.data?.preferences,
+          student: result.data?.student,
+          studentsschedule: result.data?.studSchedules,
+          major: JSON.parse(result.data?.major),
+          department: result.data?.department,
+          departmentsofeducation: result.data?.edDepartment,
+          course: result.data?.studCourses,
+        });
+      };
+    };
+    fetchData();
+  }, [refreshData]);
+  
+
+  useEffect(() => {
+    if (userDetails) {
+      async function fetchData() {
+        if (!userDetails!.student.photo) return;
+        try {
+          const base64 = await GetFileBase64(userDetails!.student.photo);
+          setImgData(base64);
+          setIsLoading(false);
+          setRefreshData(false);
+        } catch (error) {
+          console.error("S3 Fetch Failed:", error);
+        }; 
+      }; 
+      fetchData();
     }
-
-  }, [resizing]);
-
-  const toggleTheme = () => {
-    if (theme === 'light') {
-      setTheme('dark');
-      setThemeIcon(lightMode);
-      document.documentElement.classList.add('dark');
-    } else {
-      setTheme('light');
-      setThemeIcon(darkMode);
-      document.documentElement.classList.remove('dark');
-    } 
-  }
+  }, [userDetails?.student.photo]);
 
   const handleLogout = () => {
     router.push('/');
   };
 
-
   return (
     <div data-label="dashboard-sidebar" className="w-40 flex-shrink-0 bg-white h-[calc(100vh-4rem)] items-center justify-start flex flex-col border-gray-300">
       <div data-label="sidebar-header" className="mt-4 mb-4 p-1 h-auto flex-shrink-0 w-auto items-center justify-center flex hover:cursor-pointer hover:bg-gray-300 rounded-md ">
-        <Image src={userIcon}
-          alt="Logo"
-          width={75}
-          onClick={() => {router.push(`/student/profile/${userDetails.user.user_id}`)}}
-        />
+        {isLoading ? (
+          <div className="w-20 h-20 rounded-full bg-gray-200 animate-pulse"
+               onClick={() => {router.push(`/student/profile/${userDetails!.user.user_id}`)}}/>
+          ) : (
+            <img src={imgData} 
+             className="rounded-full w-20 h-20"
+             alt="Logo"
+             onClick={() => {router.push(`/student/profile/${userDetails!.user.user_id}`)}}
+          />
+          )
+        }
       </div>
       <div className={separatorLineStyle}></div>
       <ul data-label="sidebar-list" className="w-full h-auto pl-2 pr-2 flex flex-col items-center justify-start mt-2 overflow-y-auto no-scrollbar gap-4">
@@ -81,7 +114,7 @@ export default function RenderSideBar({ userDetails }: SideBarProps) {
                   " https://www.flaticon.com/free-icon/dashboard_481270?term=dashboard&page=1&position=60&origin=search&related_id=481270"
                   )} 
                   onMouseLeave={() => HideAttribution()}
-                  onClick={() => router.push(`/student/dashboard/${userDetails.user.user_id}`, )}
+                  onClick={() => router.push(`/student/dashboard/${userDetails!.user.user_id}`, )}
                   data-label={`sidebar-link`} className={`${buttonStyle}`}>
 
           <Image className={iconsStyle} src={dashboard}
@@ -174,7 +207,7 @@ export default function RenderSideBar({ userDetails }: SideBarProps) {
                   " https://www.flaticon.com/search?word=light%20mode"
                   )}
                   onMouseLeave={() => HideAttribution()}
-                  onClick={()=>{toggleTheme()}} 
+                  onClick={()=>{}} 
                   data-label={`sidebar-link`} className={`${buttonStyle}`}>
 
             <Image className={iconsStyle} src={themeIcon}

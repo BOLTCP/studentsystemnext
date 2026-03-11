@@ -47,6 +47,8 @@ export default function StudentDashboard() {
     LoginUser();
   }, []);
 
+  console.log((userDetails?.major));
+
   const renderBody = () => {
     if (loading) {
       return <div data-label="loading-container">Loading user details...</div>;
@@ -117,7 +119,7 @@ export default function StudentDashboard() {
       </nav>
       
       <div data-label="dashboard-body" className="w-auto h-[calc(100vh-4rem)] flex flex-row">
-        {userDetails && <RenderSideBar userDetails = {userDetails}/>}
+        {userDetails && <RenderSideBar userId = {`${userDetails.user.user_id}`}/>}
         <div data-label="dashboard-main-content" className="m-6 w-full items-start justify-start flex flex-col">
           {renderBody()}
         </div>
