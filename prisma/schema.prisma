@@ -5,6 +5,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model announcement {
@@ -353,8 +354,8 @@ model major {
   major_name                                        String             @unique(map: "major_name") @db.VarChar(50)
   majors_year                                       DateTime           @db.Date
   majors_type                                       major_type_enum
-  credit_unit_rate                                  Decimal            @db.Money
-  major_tuition                                     Decimal            @db.Money
+  credit_unit_rate                                  Decimal @db.Decimal(12, 2)
+  major_tuition                                     Decimal @db.Decimal(12, 2)
   academic_degree                                   String             @db.VarChar(20)
   total_years                                       Int
   total_credits_per_year                            Int
