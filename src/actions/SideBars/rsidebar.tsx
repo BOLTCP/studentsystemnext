@@ -2,10 +2,10 @@
 import prisma from '../../lib/db';
 import { revalidatePath } from "next/cache"
 import bcrypt from 'bcryptjs';
-import { PrismaClient } from "../../generated/prisma/client";
+import { PrismaClient } from "../../generated/client";
 import { studentsSchedule } from '../../types/curriculum';
 import { days } from '../../types/days';
-import { days_type_enum } from '../../generated/prisma/client';
+import { days_type_enum } from '../../generated/client';
 
 export type RightSideBarDataResponse = {
   status: 200 | 404 | 500;

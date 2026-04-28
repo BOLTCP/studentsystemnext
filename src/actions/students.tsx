@@ -2,7 +2,6 @@
 import prisma from '../lib/db';
 import { revalidatePath } from "next/cache"
 import bcrypt from 'bcryptjs';
-import { PrismaClient } from "../generated/prisma/client";
 import { Decimal } from '@prisma/client/runtime/index-browser';
 
 export type LoginResponse = {
@@ -10,7 +9,7 @@ export type LoginResponse = {
   message?: string;
   data?: {
     user: any;
-    student: any;
+    student?: any;
     preferences?: any;
     department: any;
     edDepartment: any;

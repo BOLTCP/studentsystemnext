@@ -45,6 +45,32 @@ export async function HandleProfileUpload(formData: FormData) {
   }
 }
 
+export async function HandleTeacherProfileUpload(formData: FormData) {
+
+  const file = formData.get('file') as File;
+  const userId = formData.get('userId') as string;
+  if (!file) return;
+  const bytes = await file.arrayBuffer();
+  const buffer = Buffer.from(bytes);
+  const fileName = `profile-${Date.now()}-${file.name}`;
+
+  try {
+    await UploadFile(buffer, fileName);
+    const result = await prisma.auth_user.update({
+      where: {
+        user_id: parseInt(userId)
+      }, 
+      data: {
+        profile_picture: fileName
+      }
+    });
+    return { status: 200, message: 'Профайл зураг амжилттай солигдлоо.' };
+  } catch (e) {
+    console.error("Pipeline Error:", e);
+    return { status: 500 }
+  }
+}
+
 export default async function UploadFile(file: Buffer, fileName: string) {
 
   const command = new PutObjectCommand({

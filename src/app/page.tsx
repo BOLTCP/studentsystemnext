@@ -45,7 +45,11 @@ export default function LoginScreen() {
     }
 
     if (result?.status === 200) {
-      router.push(`/student/dashboard/${result?.data?.user_id}`, );
+      if (result.data?.user_role === 'university_student') {
+        router.push(`/student/dashboard/${result?.data?.user_id}`, );
+      } else if (result.data?.user_role === 'teacher') {
+        router.push(`/teacher/dashboard/${result?.data?.user_id}`, );
+      }
     } else {
       setErrorMessage('Нэр эсвэл нууц үг буруу байна.');
     }

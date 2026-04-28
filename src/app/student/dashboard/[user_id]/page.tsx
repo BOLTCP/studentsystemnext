@@ -8,7 +8,6 @@ import RenderSideBar from '../../../../../component/RenderSideBar';
 import RenderRightSideBar from '../../../../../component/RenderSideBarRight';
 import { userDetails } from '@/src/types/userdetails';
 import { overflowIndicator } from '@/src/lib/utils';
-import { courses } from '@/src/generated/prisma/browser';
 import curriculum from '../../../../public/curriculum.png'
 import assignments from '../../../../public/assignments.png';
 import discussion from '../../../../public/discussion.png';
@@ -46,8 +45,6 @@ export default function StudentDashboard() {
     };
     LoginUser();
   }, []);
-
-  console.log((userDetails?.major));
 
   const renderBody = () => {
     if (loading) {

@@ -14,9 +14,10 @@ export async function studentAuth(formData: FormData) {
       select: {
         password_hash: true,
         user_id: true,
+        user_role: true,
       }
     });
-    
+    console.log(exists);
     if (exists) {
 
       const passwordMatch = await bcrypt.compare(password, exists.password_hash);
