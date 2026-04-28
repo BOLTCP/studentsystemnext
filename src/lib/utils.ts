@@ -86,4 +86,22 @@ function fieldEmptyOrNull(value: any): string {
   return result;
 }
 
-export { collapseUserDetails, useIsResizing, overflowIndicator, saveSideBarState, getSideBarState, sidebarStateNumber, fieldEmptyOrNull }
+const convertRawMilitaryToStandard = (military: string | number): string => {
+  let timeStr = military.toString().padStart(4, '0');
+
+  const hours24 = parseInt(timeStr.slice(0, 2), 10);
+  const minutes = parseInt(timeStr.slice(2, 4), 10);
+
+  if (hours24 > 23 || minutes > 59) return "Invalid Time";
+
+  const period = hours24 >= 12 ? 'PM' : 'AM';
+  
+  //const hours12 = hours24 % 12 || 12;
+
+  const displayHours = hours24.toString().padStart(2, '0');
+  const displayMinutes = minutes.toString().padStart(2, '0');
+
+  return `${displayHours}:${displayMinutes} ${period}`;
+};
+
+export { collapseUserDetails, useIsResizing, overflowIndicator, saveSideBarState, getSideBarState, sidebarStateNumber, fieldEmptyOrNull, convertRawMilitaryToStandard }

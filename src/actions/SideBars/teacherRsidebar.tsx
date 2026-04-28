@@ -1,43 +1,55 @@
 'use server';
 import prisma from '../../lib/db';
-import { revalidatePath } from "next/cache"
-import { days } from '../../types/days';
-import { days_type_enum } from '../../generated/client';
+import { periodsOfSchedules } from '@/src/types/time';
 
-export type TeacherRightSideBarDataResponse = {
+export type TeacherRightSidebarResponse = {
   status: 200 | 404 | 500;
   message?: string;
   data?: {
-    schedules: any;
+    todaysSchedule?: any[];
   };
 };
 
-export async function getTeacherRightSideBarData(teacher_id?: number): Promise<TeacherRightSideBarDataResponse> {
-  const currentDay = days[(new Date().getDay())]; 
-  
-  const teach_id = teacher_id;
+export async function getTeacherTodaySchedule(teacherId: number): Promise<TeacherRightSidebarResponse> {
   try {
-    const teacherSchedules = await prisma.teachersschedule.findMany({
+    const today = new Date();
+    const currentDay = today.toLocaleDateString('en-US', { weekday: 'long' });
+    
+    const dayMapping: Record<string, string> = {
+      'Monday': 'Monday',
+      'Tuesday': 'Tuesday',
+      'Wednesday': 'Wednesday',
+      'Thursday': 'Thursday',
+      'Friday': 'Friday',
+      'Saturday': 'Saturday',
+      'Sunday': 'Sunday',
+    };
+
+    const dbDay = dayMapping[currentDay];
+
+    const allSchedules = await prisma.teachersschedule.findMany({
       where: {
-        AND: {
-          teacher_id: teach_id,
-          days: 'Tuesday' as days_type_enum,
-        }
+        teacher_id: teacherId,
+        days: dbDay as any,
       },
       orderBy: {
-        schedules_timetable_position: 'asc'
+        time: 'asc',
       }
     });
-    
-    if (teacherSchedules.length === 0) {
-      return { status: 404, message: 'Багшод одоогоор хуваарь байхгүй байна', data: { schedules: [] } };
+
+    if (allSchedules.length === 0) {
+      return { status: 404, message: 'Өнөөдөр хичээл байхгүй байна', data: { todaysSchedule: [] } };
     } else {
-      return { status: 200, message: 'Багшийн хуваариуд', data: { schedules: teacherSchedules } };
+      return {
+        status: 200,
+        message: 'Амжилттай',
+        data: {
+          todaysSchedule: allSchedules,
+        }
+      }
     }
-
   } catch (e) {
-    console.log(e);
+    console.error("Error fetching teacher today schedule:", e);
+    return { status: 500, message: 'Серверийн алдаа гарлаа' };
   }
-
-  return { status: 500, message: 'Серверийн алдаа гарлаа' }; 
 }

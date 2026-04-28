@@ -6,9 +6,9 @@ import { ShowAttribution, HideAttribution } from './renderAttribution';
 import { saveSideBarState } from '@/src/lib/utils';
 import { useRouter } from 'next/navigation';
 import { userDetails } from '@/src/types/userdetails';
-import { getTeacherRightSideBarData } from '@/src/actions/SideBars/teacherRsidebar';
 import { schedulesTime, periodsOfSchedules } from '@/src/types/time'; 
-import { sidebarStateNumber } from '@/src/lib/utils';
+import { sidebarStateNumber, convertRawMilitaryToStandard } from '@/src/lib/utils';
+import { getTeacherTodaySchedule } from '@/src/actions/SideBars/teacherRsidebar';
 
 //Icons
 import StudentSystemLoginScreenLogo from '../src/public/StudentSystemLoginScreenLogo.png'
@@ -41,10 +41,12 @@ const expandButtonStyle = "rotate-180 opacity-30 hover:opacity-70 transition-opa
 
 export default function RenderTeacherSideBarRight({ teacher }: sidebarProps) {
   const router = useRouter();
-  const [todaysSchedule, setTodaysSchedule] = useState([]);
+  const [allSchedules, setAllSchedules] = useState<any[]>([]);
+  const [todaysSchedule, setTodaysSchedule] = useState<any[]>([]);
   const [noScheduleToday, setNoScheduleToday] = useState(false);
   const [retractRSideBar, setRetractRSideBar] = useState<number>(sidebarStateNumber());
   const [time, setTime] = useState(new Date());
+
 
   useEffect(() => {
     const timerId = setInterval(() => {
@@ -53,53 +55,69 @@ export default function RenderTeacherSideBarRight({ teacher }: sidebarProps) {
   }, []);
 
   useEffect(() => {
+    async function fetchSchedule() {
+      if (teacher?.teacher_id) {
+        const result = await getTeacherTodaySchedule(teacher.teacher_id);
+        if (result.status === 200) {
+          setAllSchedules(result.data?.todaysSchedule || []);
+          setNoScheduleToday(false);
+        } else if (result.status === 404) {
+          setAllSchedules([]);
+          setTodaysSchedule([]);
+          setNoScheduleToday(true);
+        }
+      }
+    }
+    fetchSchedule();
+  }, [teacher]);
+
+  useEffect(() => {
+    const currentTime = parseInt(
+      `${new Date(time).getHours() < 10 ? `0${new Date(time).getHours()}` : new Date(time).getHours()}${new Date(time).getMinutes() < 10 ? `0${new Date(time).getMinutes()}` : new Date(time).getMinutes()}`
+    );
+
+
+    const filtered = allSchedules.filter(schedule => {
+      return schedule.scheduleTimeValue >= currentTime;
+    });
+
+    setTodaysSchedule(filtered);
+  }, [time, allSchedules]);
+
+  useEffect(() => {
     const savedState = localStorage.getItem('sidebarState');
     saveSideBarState(savedState === 'open' ? true : savedState === 'closed' ? false : true);
   }, []);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const result = await getTeacherRightSideBarData((teacher?.teacher_id));
-        if (result.status === 404) {
-          setNoScheduleToday(true);
-        }
-        setTodaysSchedule(result.data?.schedules);
-      } catch (e) {
-        console.log(e);
-      }
-    };
-    fetchData();
-  }, []);
-
   const handleLogout = () => {
-    console.log('Logout clicked');
     router.push('/');
   };
 
   const printSchedules = (schedule: any) => {
-    const convertedTime = schedulesTime[schedule.time];
-    const schedulesPeriod = periodsOfSchedules[convertedTime];
+    const schedT = schedule.time;
+    const schedulesP= parseInt(String(periodsOfSchedules[schedulesTime[schedT]]));
     const currentTime = parseInt(`${new Date(time).getHours() < 10 ? `0${new Date(time).getHours()}` : new Date(time).getHours()}${new Date(time).getMinutes() < 10 ? `0${new Date(time).getMinutes()}` : new Date(time).getMinutes()}`);
 
-    if ( schedulesPeriod >= 1010 ) {
+    if (schedulesP > currentTime) {
       return (
         <div data-label="to-do-container" 
-             className={scheduleType[schedule.schedule_type!]}
+            className={scheduleType[schedule.schedule_type!]}
               key={schedule.teachers_schedule_id}>
           <div data-label="to-do-list-bullets" className={todoBulletsStyle}></div>
           <div data-label="to-do-item" className={todoItemStyle}>
             {
               schedule.classroom_number === null ? (
-                <a href="">{`${schedule.course_name} лекц`}</a>
+                <a href="">{`${schedule.course_name} лекц, ${convertRawMilitaryToStandard(String(periodsOfSchedules[schedulesTime[schedT]]))}`} </a>
               ) : (
-                <a>{`${schedule.course_name} ${schedule.classroom_number}`}</a>
+                <a>{`${schedule.course_name} ${schedule.classroom_number} лаб, ${convertRawMilitaryToStandard(String(periodsOfSchedules[schedulesTime[schedT]]))}`}</a>
               )
             }
           </div>
         </div>
       );
-    } 
+    } else {
+      return null;
+    }
   };
 
   return (
@@ -227,15 +245,17 @@ export default function RenderTeacherSideBarRight({ teacher }: sidebarProps) {
                   (              
                     <div data-label="to-do-container" className={todoContainerStyle}>
                       <div data-label="to-do-list-bullets"className={todoBulletsStyle}></div>
-                      <div data-label="to-do-item" className={todoItemStyle}>Өнөөдөр хичээл байхгүй байна</div>
+                      <div data-label="to-do-item" className={todoItemStyle}>Багшид өнөөдрийн хуваарь байхгүй байна</div>
                     </div>
                   ) : (
                     <>
-                      {todaysSchedule.map((schedule: any) => (
-                        <div key={schedule.teachers_schedule_id}>
-                          {printSchedules(schedule)}
-                        </div>
-                      ))}
+                      {
+                        allSchedules.length > 0 ? (
+                          allSchedules.map((schedule) => 
+                              printSchedules(schedule)
+                            )
+                        ) : null
+                      }
                     </>
                   ) 
                 }

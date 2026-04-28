@@ -7,7 +7,6 @@ import { saveSideBarState } from '@/src/lib/utils';
 import { useRouter } from 'next/navigation';
 import { getUserData } from '@/src/actions/students';
 import { userDetails } from '@/src/types/userdetails';
-import { getRightSideBarData } from '@/src/actions/SideBars/rsidebar';
 import { studentsSchedule } from '@/src/types/curriculum';
 import { schedulesTime, periodsOfSchedules } from '@/src/types/time'; 
 import { sidebarStateNumber } from '@/src/lib/utils';
@@ -58,21 +57,6 @@ export default function RendeSideBar({ student }: sidebarProps) {
   useEffect(() => {
     const savedState = localStorage.getItem('sidebarState');
     saveSideBarState(savedState === 'open' ? true : savedState === 'closed' ? false : true);
-  }, []);
-
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const result = await getRightSideBarData((student?.student_id));
-        if (result.status === 404) {
-          setNoScheduleToday(true);
-        }
-        setTodaysSchedule(result.data?.schedules);
-      } catch (e) {
-        console.log(e);
-      }
-    };
-    fetchData();
   }, []);
 
   const handleLogout = () => {
